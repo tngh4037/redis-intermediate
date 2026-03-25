@@ -25,4 +25,5 @@ public class CafeController {
                                         @RequestParam double distance) {
         return cafeService.findCafesNearby(longitude, latitude, distance);
     }
+
 }

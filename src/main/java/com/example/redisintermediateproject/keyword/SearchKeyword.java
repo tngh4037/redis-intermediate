@@ -20,7 +20,7 @@ public class SearchKeyword {
     @Column(unique = true)
     private String keyword;
 
-    private Long count;
+    private Long count; // 키워드가 몇번 검색되었는지
 
     public SearchKeyword(String keyword) {
         this.keyword = keyword;
