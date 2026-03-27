@@ -27,6 +27,7 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.session:spring-session-data-redis' // Redis로 세션 스토리지 사용
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'com.mysql:mysql-connector-j'
@@ -39,3 +40,32 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// 참고) Spring Session이 Redis에 세션을 저장할 때 Hash 자료구조로 저장.
+//  ㄴ key 예시) spring:session:sessions:<SESSION_ID>
+//  ㄴ 필드(field) 예시)
+//     ㄴ sessionAttr:userId
+//     ㄴ sessionAttr:name
+//     ㄴ sessionAttr:org.springframework.session.creationTime
+//
+// 참고) redis-cli 를 통해 확인
+//  ㄴ 세션 키 확인: KEYS spring:session:sessions:*
+//  ㄴ Hash 안의 필드 확인(여기서 모든 세션 속성 확인 가능): HGETALL spring:session:sessions:<SESSION_ID>
+//  ㄴ 해당 hash에 저장된 모든 field, value 불러오기:  HGETALL [세션이 저장된 key]
+//
+// 실무 참고) Spring Session이 직렬화(serialization) 해서 저장함.
+// ㄴ Spring Session이 직렬화(serialization) 해서 저장함 -> 그래서 바로 HGET로 읽을 때 값이 깨져 보일 수 있음 -> GenericJackson2JsonRedisSerializer 를 사용하면 JSON 형태로 보기 쉬움
+//
+// 실무 참고) Spring Session에서 세션 속성을 Redis Hash에 저장할 때의 기본 약속 이름: "sessionAttr:<속성명>"
+// ㄴ Spring Session Redis는 세션 하나를 Hash로 저장
+// ㄴ Hash 안에서 애플리케이션에서 setAttribute 한 값은 sessionAttr:<속성명> 형태로 저장됨 ( sessionAttr: 접두어는 Spring Session에서 약속한 규칙 )
+// ex) Java
+//  session.setAttribute("userId", 123);
+//  session.setAttribute("name", "Alice");
+// ex) Redis Hash 저장 구조
+// Key: spring:session:sessions:<SESSION_ID>
+// Fields:
+//   sessionAttr:userId  -> 123
+//   sessionAttr:name    -> "Alice"
+//   sessionAttr:org.springframework.session.creationTime  -> 1680000000000
+//   ...
